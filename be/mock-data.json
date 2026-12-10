@@ -1,0 +1,113 @@
+{
+  "baseUrl": "http://localhost:5000",
+  "testCredentials": {
+    "student": {
+      "name": "Asha Student",
+      "email": "asha@example.com",
+      "password": "password123",
+      "role": "student"
+    },
+    "admin": {
+      "name": "Canteen Admin",
+      "email": "admin@example.com",
+      "password": "admin12345",
+      "role": "admin"
+    }
+  },
+  "users": [
+    {
+      "_id": "64a000000000000000000001",
+      "name": "Asha Student",
+      "email": "asha@example.com",
+      "role": "student"
+    },
+    {
+      "_id": "64a000000000000000000002",
+      "name": "Canteen Admin",
+      "email": "admin@example.com",
+      "role": "admin"
+    },
+    {
+      "_id": "64a000000000000000000003",
+      "name": "Rohan Student",
+      "email": "rohan@example.com",
+      "role": "student"
+    }
+  ],
+  "foods": [
+    {
+      "_id": "64b000000000000000000001",
+      "name": "Veg Sandwich",
+      "description": "Fresh vegetable sandwich",
+      "price": 60,
+      "category": "Snacks",
+      "image": "",
+      "isAvailable": true
+    },
+    {
+      "_id": "64b000000000000000000002",
+      "name": "Masala Dosa",
+      "description": "Crispy dosa served with chutney and sambar",
+      "price": 80,
+      "category": "South Indian",
+      "image": "",
+      "isAvailable": true
+    },
+    {
+      "_id": "64b000000000000000000003",
+      "name": "Cold Coffee",
+      "description": "Chilled coffee with milk",
+      "price": 70,
+      "category": "Beverages",
+      "image": "",
+      "isAvailable": true
+    },
+    {
+      "_id": "64b000000000000000000004",
+      "name": "Paneer Roll",
+      "description": "Spiced paneer wrapped in a soft roll",
+      "price": 75,
+      "category": "Snacks",
+      "image": "",
+      "isAvailable": false
+    }
+  ],
+  "orders": [
+    {
+      "_id": "64c000000000000000000001",
+      "student": "64a000000000000000000001",
+      "items": [
+        {
+          "food": "64b000000000000000000001",
+          "name": "Veg Sandwich",
+          "price": 60,
+          "quantity": 2
+        },
+        {
+          "food": "64b000000000000000000002",
+          "name": "Masala Dosa",
+          "price": 80,
+          "quantity": 1
+        }
+      ],
+      "totalAmount": 200,
+      "status": "pending",
+      "orderDate": "2026-12-09T09:30:00.000Z"
+    },
+    {
+      "_id": "64c000000000000000000002",
+      "student": "64a000000000000000000003",
+      "items": [
+        {
+          "food": "64b000000000000000000003",
+          "name": "Cold Coffee",
+          "price": 70,
+          "quantity": 1
+        }
+      ],
+      "totalAmount": 70,
+      "status": "preparing",
+      "orderDate": "2026-12-09T10:15:00.000Z"
+    }
+  ]
+}
