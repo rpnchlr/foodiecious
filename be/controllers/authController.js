@@ -1,5 +1,9 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import {
+  comparePassword,
+  createUser,
+  findUserByEmail
+} from '../models/User.js';
 
 const createToken = (user) => jwt.sign(
   { userId: user._id.toString(), role: user.role },
@@ -8,7 +12,7 @@ const createToken = (user) => jwt.sign(
 );
 
 const publicUser = (user) => ({
-  id: user._id,
+  id: user.id || user._id,
   name: user.name,
   email: user.email,
   role: user.role
@@ -27,12 +31,12 @@ export const register = async (req, res) => {
 
   const normalizedEmail = email.trim().toLowerCase();
 
-  const existingUser = await User.findOne({ email: normalizedEmail });
+  const existingUser = await findUserByEmail(normalizedEmail);
   if (existingUser) {
     return res.status(409).json({ message: 'An account with this email already exists' });
   }
 
-  const user = await User.create({
+  const user = await createUser({
     name: name.trim(),
     email: normalizedEmail,
     password,
@@ -53,9 +57,9 @@ export const login = async (req, res) => {
     return res.status(400).json({ message: 'Email and password must be strings' });
   }
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
+  const user = await findUserByEmail(email.trim().toLowerCase(), true);
 
-  if (!user || !(await user.comparePassword(password))) {
+  if (!user || !(await comparePassword(password, user.password))) {
     return res.status(401).json({ message: 'Invalid email or password' });
   }
 

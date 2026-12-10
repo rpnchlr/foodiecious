@@ -4,12 +4,12 @@ Foodiecious is a canteen pre-order management system with a Node/Express backend
 
 ## Project folders
 
-- [`be/`](./be) — Express, MongoDB, authentication and order-management API
+- [`be/`](./be) — Express, MongoDB/SQLite, authentication and order-management API
 - [`fe/`](./fe) — React/Vite interface for students and admins
 
 ## Run locally
 
-Start MongoDB, then use two terminals.
+For local development, start MongoDB. Production can use SQLite by setting `DATABASE_TYPE=sqlite`.
 
 ### Backend
 

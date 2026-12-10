@@ -1,5 +1,13 @@
-import Food from '../models/Food.js';
-import Order from '../models/Order.js';
+import { findFoodById } from '../models/Food.js';
+import {
+  cancelOrder as cancelOrderRecord,
+  createOrder as insertOrder,
+  findAllOrders,
+  findOrderById,
+  findOrdersByStudent,
+  updateOrderStatus as changeOrderStatus
+} from '../models/Order.js';
+import { isValidId } from '../config/db.js';
 
 const allowedStatuses = ['pending', 'accepted', 'preparing', 'ready', 'completed', 'cancelled'];
 
@@ -19,7 +27,7 @@ export const createOrder = async (req, res) => {
     const foodId = item.food || item.foodId;
     const quantity = Number(item.quantity);
 
-    if (!foodId || !Number.isInteger(quantity) || quantity < 1) {
+    if (!foodId || !isValidId(foodId) || !Number.isInteger(quantity) || quantity < 1) {
       return res.status(400).json({
         message: 'Each order item must include a valid food ID and a positive whole-number quantity'
       });
@@ -29,8 +37,8 @@ export const createOrder = async (req, res) => {
   }
 
   const foodIds = [...quantities.keys()];
-  const foods = await Food.find({ _id: { $in: foodIds } });
-  const foodById = new Map(foods.map((food) => [food._id.toString(), food]));
+  const foods = await Promise.all(foodIds.map((foodId) => findFoodById(foodId)));
+  const foodById = new Map(foods.filter(Boolean).map((food) => [food._id.toString(), food]));
 
   for (const foodId of foodIds) {
     const food = foodById.get(foodId);
@@ -56,43 +64,39 @@ export const createOrder = async (req, res) => {
   const totalAmount = Number(
     items.reduce((total, item) => total + item.price * item.quantity, 0).toFixed(2)
   );
-  const order = await Order.create({
-    student: req.user._id,
+  const order = await insertOrder({
+    studentId: req.user._id,
     items,
     totalAmount
   });
 
-  const populatedOrder = await order.populate('student', 'name email role');
-  res.status(201).json({ message: 'Order placed successfully', order: populatedOrder });
+  res.status(201).json({ message: 'Order placed successfully', order });
 };
 
 export const getMyOrders = async (req, res) => {
-  const orders = await Order.find({ student: req.user._id })
-    .populate('items.food', 'name category image')
-    .sort({ orderDate: -1 });
+  const orders = await findOrdersByStudent(req.user._id);
 
   res.json({ orders });
 };
 
 export const getAllOrders = async (req, res) => {
-  const orders = await Order.find()
-    .populate('student', 'name email role')
-    .populate('items.food', 'name category image')
-    .sort({ orderDate: -1 });
+  const orders = await findAllOrders();
 
   res.json({ orders });
 };
 
 export const getOrder = async (req, res) => {
-  const order = await Order.findById(req.params.id)
-    .populate('student', 'name email role')
-    .populate('items.food', 'name category image');
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'The provided ID is invalid' });
+  }
+
+  const order = await findOrderById(req.params.id);
 
   if (!order) {
     return res.status(404).json({ message: 'Order not found' });
   }
 
-  const isOwner = order.student._id.toString() === req.user._id.toString();
+  const isOwner = order.student._id === req.user._id.toString();
   if (req.user.role !== 'admin' && !isOwner) {
     return res.status(403).json({ message: 'You cannot access another student\'s order' });
   }
@@ -103,6 +107,10 @@ export const getOrder = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
   const { status } = req.body;
 
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'The provided ID is invalid' });
+  }
+
   if (!allowedStatuses.includes(status)) {
     return res.status(400).json({
       message: 'Invalid order status',
@@ -110,11 +118,7 @@ export const updateOrderStatus = async (req, res) => {
     });
   }
 
-  const order = await Order.findByIdAndUpdate(
-    req.params.id,
-    { status },
-    { new: true, runValidators: true }
-  ).populate('student', 'name email role');
+  const order = await changeOrderStatus(req.params.id, status);
 
   if (!order) {
     return res.status(404).json({ message: 'Order not found' });
@@ -124,13 +128,17 @@ export const updateOrderStatus = async (req, res) => {
 };
 
 export const cancelOrder = async (req, res) => {
-  const order = await Order.findById(req.params.id);
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'The provided ID is invalid' });
+  }
+
+  const order = await findOrderById(req.params.id);
 
   if (!order) {
     return res.status(404).json({ message: 'Order not found' });
   }
 
-  const isOwner = order.student.toString() === req.user._id.toString();
+  const isOwner = order.student._id === req.user._id.toString();
   if (req.user.role !== 'admin' && !isOwner) {
     return res.status(403).json({ message: 'You cannot cancel another student\'s order' });
   }
@@ -143,7 +151,6 @@ export const cancelOrder = async (req, res) => {
     return res.status(400).json({ message: 'This order can no longer be cancelled by a student' });
   }
 
-  order.status = 'cancelled';
-  await order.save();
-  res.json({ message: 'Order cancelled', order });
+  const updatedOrder = await cancelOrderRecord(req.params.id);
+  res.json({ message: 'Order cancelled', order: updatedOrder });
 };

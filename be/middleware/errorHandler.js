@@ -9,6 +9,18 @@ export const errorHandler = (error, req, res, next) => {
     return res.status(409).json({ message: 'An account with this email already exists' });
   }
 
+  if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    return res.status(409).json({ message: 'An account with this email already exists' });
+  }
+
+  if (error.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+    return res.status(409).json({ message: 'This record is still being used by another record' });
+  }
+
+  if (error.code === 'SQLITE_BUSY') {
+    return res.status(503).json({ message: 'Database is temporarily busy' });
+  }
+
   if (error.name === 'ValidationError') {
     const fields = Object.values(error.errors).map((item) => item.message);
     return res.status(400).json({ message: 'Validation failed', fields });

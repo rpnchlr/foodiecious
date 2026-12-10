@@ -5,14 +5,15 @@ Foodiecious is a canteen pre-order management system built for a backend develop
 ## Stack
 
 - Node.js and Express.js
-- MongoDB with Mongoose
+- MongoDB with Mongoose for local development
+- SQLite with better-sqlite3 for production
 - JWT authentication
 - bcrypt password hashing
 - dotenv and cors
 
 ## Setup
 
-1. Make sure Node.js, npm and MongoDB are installed and MongoDB is running.
+1. Make sure Node.js and npm are installed. For local mode, make sure MongoDB is running.
 2. Install dependencies:
 
    ```bash
@@ -30,12 +31,16 @@ Foodiecious is a canteen pre-order management system built for a backend develop
 
 The default server URL is `http://localhost:5000`. The health check is available at `GET /api/health`.
 
+The backend supports both databases through `DATABASE_TYPE`. Local development defaults to MongoDB. Set `DATABASE_TYPE=sqlite` in production to use the SQLite file configured by `SQLITE_DB_PATH`.
+
 ### Environment variables
 
 | Variable | Description | Example |
 | --- | --- | --- |
 | `PORT` | Port for the API | `5000` |
+| `DATABASE_TYPE` | `mongodb` locally or `sqlite` in production | `mongodb` |
 | `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/foodiecious` |
+| `SQLITE_DB_PATH` | SQLite database file when using SQLite | `./data/foodiecious.db` |
 | `JWT_SECRET` | Secret used to sign tokens | a long random value |
 | `JWT_EXPIRES_IN` | Token lifetime | `7d` |
 | `CLIENT_URL` | Allowed frontend origin | `http://localhost:5173` |
@@ -90,7 +95,7 @@ Authorization: Bearer <token>
   }
   ```
 
-  `foodId` can be used instead of `food`. The server reads the current food name and price from MongoDB, rejects unavailable items, and calculates `totalAmount` itself.
+  `foodId` can be used instead of `food`. The server reads the current food name and price from the active database, rejects unavailable items, and calculates `totalAmount` itself.
 
 - `GET /api/orders/my` — student’s own orders.
 - `GET /api/orders` — admin-only list of all orders.
@@ -118,7 +123,7 @@ Errors use JSON and include a `message`. Common status codes are:
 
 The endpoint table is also available in [`api-endpoints.md`](./api-endpoints.md), and sample users, foods and orders are in [`mock-data.json`](./mock-data.json).
 
-To apply the mock data to the MongoDB database configured in `.env`, run:
+To apply the mock data to the database configured in `.env`, run:
 
 ```bash
 npm run seed-mock-data
@@ -136,7 +141,7 @@ Suggested order for a full manual run:
 ## Project structure
 
 ```text
-config/       MongoDB connection
+config/       MongoDB/SQLite connection and schema setup
 controllers/  Request and response logic
 middleware/   Logger, auth, validation and error handling
 models/       User, Food and Order schemas

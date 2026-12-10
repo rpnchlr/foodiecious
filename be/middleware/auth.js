@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import { findUserById } from '../models/User.js';
 
 export const protect = async (req, res, next) => {
   const authorization = req.headers.authorization;
@@ -22,7 +22,7 @@ export const protect = async (req, res, next) => {
   }
 
   try {
-    const user = await User.findById(decoded.userId);
+    const user = await findUserById(decoded.userId);
 
     if (!user) {
       return res.status(401).json({ message: 'The user for this token no longer exists' });
