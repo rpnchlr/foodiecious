@@ -129,6 +129,8 @@ To apply the mock data to the database configured in `.env`, run:
 npm run seed-mock-data
 ```
 
+For a SQLite deployment on an ephemeral filesystem, set Render's start command to `npm run start:seed`. This seeds the demo records before every service start and then launches the API. It restores the sample data after a redeploy, but user-created data is not durable without persistent storage.
+
 Suggested order for a full manual run:
 
 1. Register a student and an admin candidate.
