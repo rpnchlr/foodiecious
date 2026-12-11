@@ -1,6 +1,14 @@
 import mongoose from 'mongoose';
 import { getDB, isSQLite } from '../config/db.js';
 
+const terminalStatuses = ['completed', 'cancelled'];
+
+const terminalStatusError = (status) => {
+  const error = new Error(`A ${status} order has a final status and cannot be changed`);
+  error.statusCode = 409;
+  return error;
+};
+
 const orderItemSchema = new mongoose.Schema({
   food: { type: mongoose.Schema.Types.ObjectId, ref: 'Food', required: true },
   name: { type: String, required: true }, price: { type: Number, required: true, min: 0 }, quantity: { type: Number, required: true, min: 1 }
@@ -66,10 +74,26 @@ export const createOrder = async ({ studentId, items, totalAmount }) => {
 
 export const updateOrderStatus = async (id, status) => {
   if (!isSQLite()) {
-    const order = await Order.findByIdAndUpdate(id, { status }, { new: true, runValidators: true });
+    const order = await Order.findOneAndUpdate(
+      { _id: id, status: { $nin: terminalStatuses } },
+      { status },
+      { new: true, runValidators: true }
+    );
+    if (!order) {
+      const existingOrder = await Order.findById(id).select('status').lean();
+      if (existingOrder && terminalStatuses.includes(existingOrder.status)) {
+        throw terminalStatusError(existingOrder.status);
+      }
+    }
     return order ? findOrderById(order._id) : null;
   }
-  const result = getDB().prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(status, Number(id));
+  const result = getDB().prepare("UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status NOT IN ('completed', 'cancelled')").run(status, Number(id));
+  if (result.changes === 0) {
+    const existingOrder = getDB().prepare('SELECT status FROM orders WHERE id = ?').get(Number(id));
+    if (existingOrder && terminalStatuses.includes(existingOrder.status)) {
+      throw terminalStatusError(existingOrder.status);
+    }
+  }
   return result.changes > 0 ? findOrderById(id) : null;
 };
 export const cancelOrder = (id) => updateOrderStatus(id, 'cancelled');
